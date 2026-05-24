@@ -1,0 +1,41 @@
+{
+  "template": {
+    "settings": {
+      "index": {
+        "number_of_shards": 3,
+        "number_of_replicas": 1,
+        "refresh_interval": "1s",
+        "mapping.total_fields.limit": 2000,
+        "lifecycle.name": "payment_transactions_rollover_policy",
+        "lifecycle.rollover_alias": "payments-transactions-write-alias"
+      },
+      "analysis": {
+        "analyzer": {
+          "payment_text_analyzer": {
+            "type": "custom",
+            "tokenizer": "standard",
+            "filter": ["lowercase", "stop"]
+          },
+          "autocomplete_analyzer": {
+            "type": "custom",
+            "tokenizer": "payment_edge_ngram_tokenizer",
+            "filter": ["lowercase"]
+          },
+          "reference_id_analyzer": {
+            "type": "custom",
+            "tokenizer": "keyword",
+            "filter": ["lowercase"]
+          }
+        },
+        "tokenizer": {
+          "payment_edge_ngram_tokenizer": {
+            "type": "edge_ngram",
+            "min_gram": 3,
+            "max_gram": 15,
+            "token_chars": ["letter", "digit"]
+          }
+        }
+      }
+    }
+  }
+}

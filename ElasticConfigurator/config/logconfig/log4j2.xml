@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="INFO">
+  <!--
+    Log4j2 configuration for ElasticConfigurator.
+    Writes logs into the project's logs/ directory (controlled by -Dapp.home system property).
+    Files created:
+      - console.log         (all INFO+ messages)
+      - error.log           (ERROR+ messages only)
+      - transaction.log     (messages logged to logger name 'org.elastic.transaction')
+  -->
+
+  <Properties>
+    <!-- app.home should be set by the startup scripts (-Dapp.home=...)
+         fallback to current working directory if not provided -->
+    <Property name="app.home">${sys:app.home:-.}</Property>
+    <Property name="LOG_DIR">${app.home}/logs</Property>
+    <Property name="PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n</Property>
+  </Properties>
+
+  <Appenders>
+    <Console name="Console" target="SYSTEM_OUT">
+      <PatternLayout pattern="${PATTERN}"/>
+    </Console>
+
+    <RollingFile name="AllFile" fileName="${LOG_DIR}/console.log"
+                 filePattern="${LOG_DIR}/console-%d{yyyy-MM-dd}-%i.log.gz">
+      <PatternLayout pattern="${PATTERN}"/>
+      <Policies>
+        <TimeBasedTriggeringPolicy />
+        <SizeBasedTriggeringPolicy size="50MB"/>
+      </Policies>
+      <DefaultRolloverStrategy max="30"/>
+    </RollingFile>
+
+    <RollingFile name="ErrorFile" fileName="${LOG_DIR}/error.log"
+                 filePattern="${LOG_DIR}/error-%d{yyyy-MM-dd}-%i.log.gz">
+      <PatternLayout pattern="${PATTERN}"/>
+      <!-- Only errors and above go into this file -->
+      <Filters>
+        <ThresholdFilter level="error" onMatch="ACCEPT" onMismatch="DENY"/>
+      </Filters>
+      <Policies>
+        <TimeBasedTriggeringPolicy />
+        <SizeBasedTriggeringPolicy size="20MB"/>
+      </Policies>
+      <DefaultRolloverStrategy max="60"/>
+    </RollingFile>
+
+    <RollingFile name="TransactionFile" fileName="${LOG_DIR}/transaction.log"
+                 filePattern="${LOG_DIR}/transaction-%d{yyyy-MM-dd}-%i.log.gz">
+      <PatternLayout pattern="${PATTERN}"/>
+      <Policies>
+        <TimeBasedTriggeringPolicy />
+        <SizeBasedTriggeringPolicy size="100MB"/>
+      </Policies>
+      <DefaultRolloverStrategy max="30"/>
+    </RollingFile>
+  </Appenders>
+
+  <Loggers>
+    <!-- Transaction logger: use for application transactional events -->
+    <Logger name="org.elastic.transaction" level="info" additivity="false">
+      <AppenderRef ref="TransactionFile"/>
+      <AppenderRef ref="Console"/>
+    </Logger>
+
+    <!-- Root logger sends to general file and error file and console -->
+    <Root level="info">
+      <AppenderRef ref="Console"/>
+      <AppenderRef ref="AllFile"/>
+      <AppenderRef ref="ErrorFile"/>
+    </Root>
+  </Loggers>
+</Configuration>
+
